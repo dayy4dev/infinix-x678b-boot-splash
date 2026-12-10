@@ -38,6 +38,18 @@ previews/fastboot_screen_xd.png  # preview: fastboot screen (RGB)
 README.md                    # this file
 ```
 
+> **Wherever you put the file, it works.** The commands below use `$IMG` to mean
+> "the full path to `logo_fastboot_xd.bin` on your PC". Whether you clone the
+> repo, download the release asset, or drop it in any folder, just set `IMG`
+> to that path first.
+>
+> ```bash
+> # example: you downloaded it into Downloads/
+> IMG="$HOME/Downloads/logo_fastboot_xd.bin"
+> # example: you cloned the repo and are in its root
+> IMG="./flash/logo_fastboot_xd.bin"
+> ```
+
 - `flash/logo_fastboot_xd.bin`
   - md5: `68621f03016b6de143b98a1245c21844`
   - size: 25,165,824 bytes (24 MiB)
@@ -85,8 +97,8 @@ ls -l logo_a_stock.bin logo_b_stock.bin
 ## Flash: Method A (root + `dd`, works with or without an unlocked bootloader)
 
 ```bash
-# 1. Push image to device
-adb push flash/logo_fastboot_xd.bin /sdcard/logo_fastboot_xd.bin
+# 1. Push image to device (from wherever you saved it)
+adb push "$IMG" /sdcard/logo_fastboot_xd.bin
 
 # 2. Write both slots
 adb shell su -c 'dd if=/sdcard/logo_fastboot_xd.bin of=/dev/block/by-name/logo_a bs=4096 conv=fsync'
@@ -97,7 +109,7 @@ adb shell su -c 'dd if=/dev/block/by-name/logo_a of=/sdcard/verify_a.bin bs=4096
 adb shell su -c 'dd if=/dev/block/by-name/logo_b of=/sdcard/verify_b.bin bs=4096'
 adb pull /sdcard/verify_a.bin
 adb pull /sdcard/verify_b.bin
-md5sum flash/logo_fastboot_xd.bin verify_a.bin verify_b.bin
+md5sum "$IMG" verify_a.bin verify_b.bin
 # all three must equal 68621f03016b6de143b98a1245c21844
 ```
 
@@ -110,11 +122,11 @@ PC without ADB/root, directly to the partition:
 # 1. Reboot into bootloader
 adb reboot bootloader
 
-# 2. Flash both slots (A/B)
-fastboot flash logo_a flash/logo_fastboot_xd.bin
-fastboot flash logo_b flash/logo_fastboot_xd.bin
+# 2. Flash both slots (A/B). fastboot runs on your PC, use the $IMG path.
+fastboot flash logo_a "$IMG"
+fastboot flash logo_b "$IMG"
 # some MTK builds expose the bare name instead:
-#   fastboot flash logo flash/logo_fastboot_xd.bin
+#   fastboot flash logo "$IMG"
 
 # 3. Reboot
 fastboot reboot
@@ -160,18 +172,22 @@ fastboot reboot
 ## Modifying the image manually (swap a screen)
 
 ```bash
-# 1. Extract all 61 entries
-python scripts/mtk_logo.py extract flash/logo_fastboot_xd.bin out/
+# 1. Extract all 61 entries (run from wherever mtk_logo.py is; here the repo root)
+python scripts/mtk_logo.py extract "$IMG" out/
 
 # 2. Prepare a 1080x2400 RGBA PNG with R and B swapped (BGRA for MTK LK)
 # 3. Repack
-python scripts/mtk_logo.py repack flash/logo_fastboot_xd.bin new.bin "60=my_fastboot.png"
+python scripts/mtk_logo.py repack "$IMG" new.bin "60=my_fastboot.png"
 
 # 4. Sanity-check the round trip
 python scripts/mtk_logo.py selftest new.bin
 
-# 5. Flash new.bin via Method A or B
+# 5. Flash new.bin via Method A or B (set IMG to new.bin's path)
 ```
+
+> **Windows note:** `md5sum` is a Unix tool. On Windows use `certutil -hashfile
+> <file> MD5` (or PowerShell `Get-FileHash <file> -Algorithm MD5`). The `adb` /
+> `fastboot` commands are the same on Windows; only the `md5sum` step changes.
 
 ### BGRA channel swap (Python)
 
