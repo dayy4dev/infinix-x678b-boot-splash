@@ -1,0 +1,1 @@
+flash/logo_fastboot_xd.bin filter=lfs diff=lfs merge=lfs -text
